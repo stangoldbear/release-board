@@ -1,4 +1,4 @@
-import { CalendarRange, Clock, Flag, UserRound } from 'lucide-react';
+import { CalendarRange, Clock, Flag, Rocket, UserRound } from 'lucide-react';
 import { projectLabels } from '../../domain/labels';
 import type { ProjectWithEnd } from '../../domain/projects';
 import type { ProjectSpan } from '../../domain/projectSpan';
@@ -16,13 +16,11 @@ import { formatDateTimeIT } from '../../utils/dateUtils';
 import { useFormatDate } from '../../shared/dateFormat';
 import { Highlight } from '../../shared/ui/Highlight';
 import { taskColorStyle } from '../../themes';
-import { clampLines } from '../calendar/timelineLayout';
 import { formatManDays } from './barRendering';
 import type { WorkItem } from './barRendering';
 import { FieldTag, FieldValues } from './fieldUi';
 import { ProjectStatusMark } from './projectUi';
 import { Markdown } from '../../shared/ui/Markdown';
-import { markdownToPlainText } from '../../utils/markdown';
 
 interface ProjectCardProps {
   project: ProjectWithEnd & { statusChange?: StatusChange };
@@ -138,13 +136,15 @@ export function ProjectCard({
               {span.late && <span className="text-danger"> · superata</span>}
             </Fact>
           )}
+          {project.goLiveDate && (
+            <Fact icon={Rocket} label="Go-live">
+              {formatDate(project.goLiveDate)}
+              {project.goLiveNote && (
+                <span className="block font-normal text-fg-muted">{project.goLiveNote}</span>
+              )}
+            </Fact>
+          )}
         </div>
-
-        {project.description && (
-          <div style={clampLines(8)} title={markdownToPlainText(project.description)}>
-            <Markdown text={project.description} className="text-xs text-fg-muted" />
-          </div>
-        )}
 
         {mainFields.length > 0 && (
           <div className="flex flex-col gap-1 border-t border-line pt-2">
@@ -181,6 +181,12 @@ export function ProjectCard({
         aria-label="Tutte le note del progetto"
         className="min-w-0 space-y-3 border-t border-line pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4"
       >
+        {project.description && (
+          <div className="space-y-1 border-b border-line pb-3">
+            <h3 className="text-sm font-semibold">Descrizione</h3>
+            <Markdown text={project.description} className="text-xs text-fg" />
+          </div>
+        )}
         <h3 className="text-sm font-semibold">
           Note e commenti <span className="font-normal text-fg-muted">({noteCount})</span>
         </h3>

@@ -300,6 +300,8 @@ const PROJECT_FIELDS: Record<string, string> = {
   endDate: 'Fine pianificata',
   manDays: 'Giorni uomo',
   deadline: 'Deadline',
+  goLiveDate: 'Go-live',
+  goLiveNote: 'Note go-live',
   remindDaysBefore: 'Avviso di scadenza',
   contingency: 'Contingency',
   arrangement: 'Disposizione',
@@ -449,6 +451,7 @@ function formatField(
   switch (field) {
     case 'startDate':
     case 'endDate':
+    case 'goLiveDate':
     case 'date':
     case 'remindOn':
     case 'dueOn':

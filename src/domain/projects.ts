@@ -16,6 +16,7 @@ import type {
 export const PROJECT_TITLE_MAX = 200;
 export const PROJECT_OWNER_MAX = 100;
 export const PROJECT_DESCRIPTION_MAX = 5000;
+export const PROJECT_GO_LIVE_NOTE_MAX = 500;
 export const CONTINGENCY_SEGMENTS_MAX = 5;
 
 /** A new project is blue, apart from the yellow of the new tasks. */
@@ -31,6 +32,7 @@ export function nextProjectColor(projects: readonly Pick<Project, 'colorId'>[]):
 
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   idea: 'Idea',
+  estimated: 'Stimato',
   planned: 'Pianificato',
   in_progress: 'In corso',
   completed: 'Completato',
@@ -93,6 +95,8 @@ export interface ProjectChanges {
   title?: string;
   startDate?: string;
   deadline?: string | null;
+  goLiveDate?: string | null;
+  goLiveNote?: string | null;
   remindDaysBefore?: number | null;
   contingency?: ProjectContingency | null;
   arrangement?: ProjectArrangement | null;
@@ -191,6 +195,9 @@ export function diffProject(before: Project, after: ProjectContent): ProjectChan
   if (title !== before.title) changes.title = title;
   if (after.startDate !== before.startDate) changes.startDate = after.startDate;
   if (after.deadline !== before.deadline) changes.deadline = after.deadline ?? null;
+  if (after.goLiveDate !== before.goLiveDate) changes.goLiveDate = after.goLiveDate ?? null;
+  const goLiveNote = after.goLiveNote?.trim() || undefined;
+  if (goLiveNote !== before.goLiveNote) changes.goLiveNote = goLiveNote ?? null;
   if (after.remindDaysBefore !== before.remindDaysBefore) {
     changes.remindDaysBefore = after.remindDaysBefore ?? null;
   }
@@ -240,6 +247,11 @@ export function parseProjectData(value: unknown, repairColor = false): ParsedPro
   if (value.deadline !== undefined && !isIsoDate(value.deadline)) {
     problems.push('deadline non valida');
   }
+  if (value.goLiveDate !== undefined && !isIsoDate(value.goLiveDate)) {
+    problems.push('data di go-live non valida');
+  }
+  const goLiveNote = optionalText(value.goLiveNote, PROJECT_GO_LIVE_NOTE_MAX);
+  if (goLiveNote === null) problems.push('nota go-live non valida');
   if (value.contingency !== undefined && !isValidContingency(value.contingency)) {
     problems.push('contingency non valida');
   }
@@ -278,6 +290,8 @@ export function parseProjectData(value: unknown, repairColor = false): ParsedPro
     status: value.status as ProjectStatus,
   };
   if (isIsoDate(value.deadline)) content.deadline = value.deadline;
+  if (isIsoDate(value.goLiveDate)) content.goLiveDate = value.goLiveDate;
+  if (goLiveNote) content.goLiveNote = goLiveNote;
   if (isPosition(value.position)) content.position = value.position;
   if (isRemindDays(value.remindDaysBefore)) content.remindDaysBefore = value.remindDaysBefore;
   if (isValidContingency(value.contingency)) {

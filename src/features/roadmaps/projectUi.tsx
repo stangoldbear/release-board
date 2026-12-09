@@ -1,5 +1,12 @@
 import type { ComponentType, SVGProps } from 'react';
-import { CircleCheck, CircleDashed, CircleDot, CirclePause, Lightbulb } from 'lucide-react';
+import {
+  Calculator,
+  CircleCheck,
+  CircleDashed,
+  CircleDot,
+  CirclePause,
+  Lightbulb,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PROJECT_STATUS_LABELS } from '../../domain/projects';
 import type { ProjectStatus } from '../../domain/types';
@@ -8,6 +15,7 @@ import { MainLevelIcon, TeamLevelIcon, TitlesLevelIcon } from './levelIcons';
 /** A shape for each state, so that the color of a project is never the only cue. */
 export const PROJECT_STATUS_ICONS: Record<ProjectStatus, LucideIcon> = {
   idea: Lightbulb,
+  estimated: Calculator,
   planned: CircleDashed,
   in_progress: CircleDot,
   completed: CircleCheck,
@@ -17,6 +25,7 @@ export const PROJECT_STATUS_ICONS: Record<ProjectStatus, LucideIcon> = {
 /** Plural labels, agreeing with "progetti". */
 export const PROJECT_STATUS_PLURALS: Record<ProjectStatus, string> = {
   idea: 'Idee',
+  estimated: 'Stimati',
   planned: 'Pianificati',
   in_progress: 'In corso',
   completed: 'Completati',

@@ -378,12 +378,14 @@ service cloud.firestore {
         }
         function validProject() {
           let data = request.resource.data;
-          return data.keys().hasOnly(['title', 'startDate', 'deadline', 'remindDaysBefore',
+          return data.keys().hasOnly(['title', 'startDate', 'deadline', 'goLiveDate', 'goLiveNote', 'remindDaysBefore',
               'contingency', 'arrangement', 'position', 'colorId', 'status', 'owner',
               'description', 'fields', 'updatedAt', 'updatedBy', 'lastHistoryId'])
             && isText(data.title, 200)
             && isIsoDate(data.startDate)
             && (!('deadline' in data) || isIsoDate(data.deadline))
+            && (!('goLiveDate' in data) || isIsoDate(data.goLiveDate))
+            && (!('goLiveNote' in data) || isText(data.goLiveNote, 500))
             && (!('remindDaysBefore' in data) || (data.remindDaysBefore is int
               && data.remindDaysBefore >= 0 && data.remindDaysBefore <= 365))
             && (!('contingency' in data) || (data.contingency is map
@@ -400,7 +402,7 @@ service cloud.firestore {
             && data.colorId in ['yellow', 'gray', 'blue', 'ice', 'green', 'indigo', 'red', 'purple',
               'orange', 'coral', 'pink', 'magenta', 'teal', 'lime', 'olive', 'brown', 'navy', 'cyan',
               'petrol', 'forest', 'amber', 'wine', 'plum', 'slate']
-            && data.status in ['idea', 'planned', 'in_progress', 'completed', 'on_hold']
+            && data.status in ['idea', 'estimated', 'planned', 'in_progress', 'completed', 'on_hold']
             && (!('owner' in data) || isText(data.owner, 100))
             && (!('description' in data) || isText(data.description, 5000))
             && (!('fields' in data) || (data.fields is map && data.fields.size() <= 50));

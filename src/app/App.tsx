@@ -1351,6 +1351,7 @@ export default function App({ repository, instance, loadWarning }: AppProps) {
             defaultDate={dialog.task ? undefined : dialog.date}
             defaultLaneId={dialog.task ? undefined : dialog.laneId}
             lanes={plan.lanes}
+            closures={plan.roadmap.closures ?? []}
             onClose={() => setDialog(null)}
             onSave={handleSaveTask}
             onDelete={handleDeleteTask}

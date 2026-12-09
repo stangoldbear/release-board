@@ -2,10 +2,11 @@ import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Copy, Layers, Plus, Scissors, SquareCheckBig, Tag, Trash, User, X } from 'lucide-react';
 import { DEFAULT_COLOR_ID, TASK_COLORS } from '../../domain/colors';
+import { isWorkingDay } from '../../domain/assignments';
 import { taskColorOf } from '../../domain/lanes';
 import type { TaskColorId } from '../../domain/colors';
 import { TASK_STATUSES, TASK_STATUS_LABELS } from '../../domain/plan';
-import type { BorderStyle, Lane, TaskItem, TaskStatus } from '../../domain/types';
+import type { BorderStyle, Closure, Lane, TaskItem, TaskStatus } from '../../domain/types';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Dialog } from '../../shared/ui/Dialog';
@@ -26,6 +27,7 @@ interface TaskDialogProps {
   /** The task to edit; null to create a new one. */
   initialTask: TaskItem | null;
   lanes: Lane[];
+  closures?: readonly Closure[];
   defaultDate?: string;
   defaultLaneId?: string;
 }
@@ -33,8 +35,39 @@ interface TaskDialogProps {
 const DURATION_SHORTCUTS = [
   { label: '1 giorno', days: 1 },
   { label: '3 giorni', days: 3 },
-  { label: '1 settimana', days: 7 },
+  { label: '1 settimana', days: 5 },
 ];
+
+function countWorkingDays(startIso: string, endIso: string, closures: readonly Closure[]): number {
+  if (!isIsoDate(startIso) || !isIsoDate(endIso) || startIso > endIso) return 0;
+  let count = 0;
+  for (
+    let day = startIso, steps = 0;
+    day <= endIso && steps < 2000;
+    day = addDaysIso(day, 1), steps += 1
+  ) {
+    if (isWorkingDay(day, closures)) count += 1;
+  }
+  return count;
+}
+
+function addWorkingDays(
+  startIso: string,
+  workingDays: number,
+  closures: readonly Closure[],
+): string {
+  if (!isIsoDate(startIso) || workingDays <= 0) return startIso;
+  let remaining = workingDays;
+  let lastWorking = startIso;
+  for (let day = startIso, steps = 0; steps < 2000; day = addDaysIso(day, 1), steps += 1) {
+    if (isWorkingDay(day, closures)) {
+      lastWorking = day;
+      remaining -= 1;
+      if (remaining === 0) return day;
+    }
+  }
+  return lastWorking;
+}
 
 /** Mounted only while open, so every opening starts from the task passed in. */
 export function TaskDialog({
@@ -45,6 +78,7 @@ export function TaskDialog({
   onSplit,
   initialTask,
   lanes,
+  closures = [],
   defaultDate,
   defaultLaneId,
 }: TaskDialogProps) {
@@ -91,7 +125,8 @@ export function TaskDialog({
     onClose();
   };
 
-  const durationDays = startDate && endDate ? daysBetween(startDate, endDate) : 1;
+  const workingDays = startDate && endDate ? countWorkingDays(startDate, endDate, closures) : 0;
+  const calendarDays = startDate && endDate ? daysBetween(startDate, endDate) : 1;
 
   return (
     <>
@@ -218,7 +253,8 @@ export function TaskDialog({
               <strong className="font-mono font-semibold text-fg">
                 {formatDate(startDate)} → {formatDate(endDate)}
               </strong>{' '}
-              ({durationDays} {durationDays === 1 ? 'giorno' : 'giorni'})
+              ({workingDays} {workingDays === 1 ? 'giorno lavorativo' : 'giorni lavorativi'}
+              {calendarDays !== workingDays ? `, ${calendarDays} di calendario` : ''})
             </span>
             <div className="flex items-center gap-1.5">
               {DURATION_SHORTCUTS.map(({ label, days }) => (
@@ -226,7 +262,7 @@ export function TaskDialog({
                   key={label}
                   size="sm"
                   disabled={!startDate}
-                  onClick={() => setEndDate(addDaysIso(startDate, days - 1))}
+                  onClick={() => setEndDate(addWorkingDays(startDate, days, closures))}
                 >
                   {label}
                 </Button>

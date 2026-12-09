@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
   Banknote,
@@ -13,6 +13,7 @@ import {
   Milestone as MilestoneIcon,
   Pencil,
   Plus,
+  Rocket,
   RotateCcw,
   Rows3,
   StickyNote,
@@ -75,6 +76,7 @@ import { PeopleSection } from '../people/PeopleSection';
 import { usePeopleWork } from '../people/usePeopleWork';
 import { ProjectsSection } from '../roadmaps/ProjectsSection';
 import { DETAIL_LEVELS, PROJECT_STATUS_ICONS, PROJECT_STATUS_PLURALS } from '../roadmaps/projectUi';
+import { GoLiveRecapDialog } from '../roadmaps/GoLiveRecapDialog';
 import type { DetailLevel } from '../roadmaps/projectUi';
 import type {
   AssignmentActions,
@@ -277,6 +279,7 @@ export function TimelineArea({
   const releasesRowsId = useId();
   const roadmapRowsId = useId();
   const peopleRowsId = useId();
+  const [goLiveRecapOpen, setGoLiveRecapOpen] = useState(false);
   const oneLineTitles = oneLineTitlesOf(display, view.zoom);
   const dayWidth = dayWidthOf(view);
   const compact = isTight(density);
@@ -887,6 +890,19 @@ export function TimelineArea({
                         onToggleCollapsed={() => controls.toggleCollapsed('roadmaps')}
                         rowsId={roadmapRowsId}
                         width={geometry.totalWidth}
+                        extra={
+                          !roadmap.unavailable ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setGoLiveRecapOpen(true)}
+                              className="py-0.5"
+                            >
+                              <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+                              Go-live
+                            </Button>
+                          ) : undefined
+                        }
                       />
                       <div id={roadmapRowsId}>
                         {!display.collapsed.includes('roadmaps') &&
@@ -1003,6 +1019,15 @@ export function TimelineArea({
 
       {milestone.overlays}
       {dialogs.dialogs}
+      {goLiveRecapOpen && (
+        <GoLiveRecapDialog
+          projects={roadmap.projects}
+          config={plan.roadmap}
+          onChange={roadmap.projectActions.onUpdate}
+          onOpenProject={(project) => dialogs.openProject(project)}
+          onClose={() => setGoLiveRecapOpen(false)}
+        />
+      )}
     </Area>
   );
 }

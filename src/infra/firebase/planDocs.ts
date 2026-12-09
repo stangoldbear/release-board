@@ -220,6 +220,8 @@ export function projectContent(project: Omit<Project, 'id'>): DocumentData {
     status: project.status,
   };
   if (project.deadline) data.deadline = project.deadline;
+  if (project.goLiveDate) data.goLiveDate = project.goLiveDate;
+  if (project.goLiveNote) data.goLiveNote = project.goLiveNote;
   if (project.remindDaysBefore !== undefined) data.remindDaysBefore = project.remindDaysBefore;
   if (project.contingency) {
     data.contingency = {

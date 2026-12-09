@@ -6,6 +6,32 @@ Le modifiche rilevanti di ogni versione. Il formato segue
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-11-30
+
+**Le regole Firestore cambiano**: aggiornare il sito e ripubblicare le regole uno subito dopo
+l'altro, e fare ricaricare la pagina a tutti i membri. Le regole nuove ammettono lo stato «Stimato»
+dei progetti e i campi nativi `goLiveDate` e `goLiveNote`.
+
+### Aggiunto
+
+- Stato «Stimato» per i progetti della roadmap, con icona dedicata.
+- Raggruppamento fisso in fondo alla lista dei progetti della roadmap in due categorie sempre
+  visibili: «Progetti stimati» e «Progetti conclusi» (progetti completati o con deadline superata),
+  separate dal raggruppamento per campo personalizzato.
+- Campi nativi `goLiveDate` (data di go-live) e `goLiveNote` (note di go-live) sui progetti,
+  modificabili nella scheda progetto e tramite il nuovo pannello di riepilogo «Go-live» nella
+  roadmap.
+
+### Modificato
+
+- Finestra in overlay del progetto: la descrizione è stata spostata in cima alla colonna di destra
+  senza troncamento, con anteprima completa di descrizione e note.
+- Finestra di modifica/creazione del progetto: form organizzato in due colonne che ricalca il layout
+  dell'overlay.
+- Next Releases: il conteggio della durata e le scorciatoie (`1 giorno`, `3 giorni`,
+  `1 settimana`) nelle attività ora considerano solo i giorni lavorativi, escludendo weekend,
+  festività italiane e chiusure aziendali.
+
 ## [0.22.0] - 2026-10-27
 
 **Le regole Firestore cambiano**: aggiornare il sito e ripubblicare le regole uno subito dopo

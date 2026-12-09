@@ -1,5 +1,6 @@
 import { Fragment, useId, useMemo, useState } from 'react';
 import { Copy, Pencil, Plus } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { notesOfProject } from '../../domain/projectNotes';
 import { Button } from '../../shared/ui/Button';
 import { assignmentsOfProject } from '../../domain/assignments';
@@ -41,6 +42,7 @@ import { projectBarId } from './ProjectBar';
 import { ProjectCard } from './ProjectCard';
 import { ProjectRow } from './ProjectRow';
 import type { Editing } from './ProjectRow';
+import { PROJECT_STATUS_ICONS } from './projectUi';
 import type { DetailLevel } from './projectUi';
 import type { RoadmapMetrics } from './roadmapLayout';
 import { RowCells } from './RowCells';
@@ -109,16 +111,18 @@ const PROJECT_DRAG_TYPE = 'application/x-release-board-project';
  * The row above a group of projects: the value they share, as its tag, and how many they are. A
  * heading, so that a screen reader can move from group to group.
  */
+type SectionHeaderKind =
+  | { kind: 'field'; field: ProjectField; option: FieldOption | null }
+  | { kind: 'category'; title: string; icon: LucideIcon };
+
 function GroupHeader({
-  field,
-  option,
+  header,
   count,
   width,
   todayOffset,
   minHeight,
 }: {
-  field: ProjectField;
-  option: FieldOption | null;
+  header: SectionHeaderKind;
   count: number;
   width: number;
   todayOffset: number | null;
@@ -134,11 +138,20 @@ function GroupHeader({
         style={{ gridColumn: 1, gridRow: 1, minHeight }}
       >
         <h4 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-          <span className="sr-only">{field.label}:</span>
-          {option ? (
-            <FieldTag colorId={option.colorId}>{option.label}</FieldTag>
+          {header.kind === 'field' ? (
+            <>
+              <span className="sr-only">{header.field.label}:</span>
+              {header.option ? (
+                <FieldTag colorId={header.option.colorId}>{header.option.label}</FieldTag>
+              ) : (
+                <span className="font-semibold">Senza valore</span>
+              )}
+            </>
           ) : (
-            <span className="font-semibold">Senza valore</span>
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <header.icon className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
+              {header.title}
+            </span>
           )}
           <span className="text-fg-muted">
             {count} {count === 1 ? 'progetto' : 'progetti'}
@@ -297,20 +310,62 @@ export function ProjectsSection({
   };
 
   const rowStyle = { gridTemplateColumns: 'var(--gantt-label-width) auto' };
-  // Without a field to group by, one group of every project and no header.
-  const groups = groupBy ? groupProjects(projects, groupBy) : [{ option: null, projects }];
-  const listOf = (group: { option: FieldOption | null }) => group.option?.id ?? 'none';
-  // A row dragged lands before the project at the slot of its group, or after the last one.
+  const estimatedProjects = projects.filter((project) => project.status === 'estimated');
+  const concludedProjects = projects.filter(
+    (project) =>
+      project.status !== 'estimated' &&
+      (project.status === 'completed' ||
+        (project.deadline !== undefined && project.deadline < today)),
+  );
+  const activeProjects = projects.filter(
+    (project) =>
+      project.status !== 'estimated' &&
+      project.status !== 'completed' &&
+      !(project.deadline !== undefined && project.deadline < today),
+  );
+  // Active projects follow the optional field grouping; estimated and concluded stay in their own
+  // always-visible categories at the bottom, outside field grouping.
+  const activeGroups = groupBy
+    ? groupProjects(activeProjects, groupBy)
+    : [{ option: null, projects: activeProjects }];
+  const sections: {
+    key: string;
+    projects: ProjectOfDay<ProjectWithEnd>[];
+    header?: SectionHeaderKind;
+  }[] = [
+    ...activeGroups.map((group) => ({
+      key: group.option?.id ?? 'none',
+      projects: group.projects,
+      header: groupBy
+        ? ({ kind: 'field', field: groupBy, option: group.option } as const)
+        : undefined,
+    })),
+    {
+      key: '__estimated__',
+      projects: estimatedProjects,
+      header: { kind: 'category', title: 'Progetti stimati', icon: PROJECT_STATUS_ICONS.estimated },
+    },
+    {
+      key: '__concluded__',
+      projects: concludedProjects,
+      header: {
+        kind: 'category',
+        title: 'Progetti conclusi',
+        icon: PROJECT_STATUS_ICONS.completed,
+      },
+    },
+  ];
+  // A row dragged lands before the project at the slot of its section, or after the last one.
   const rowDrag = useListDrag(PROJECT_DRAG_TYPE, (projectId, list, index) => {
-    const group = groups.find((item) => listOf(item) === list);
-    if (group) onReorder(projectId, followerOf(group.projects, projectId, index));
+    const section = sections.find((item) => item.key === list);
+    if (section) onReorder(projectId, followerOf(section.projects, projectId, index));
   });
   const moveRowByKey = (project: ProjectWithEnd, delta: -1 | 1) => {
-    const group = groups.find((item) => item.projects.some((p) => p.id === project.id));
-    if (!group) return;
-    const at = group.projects.findIndex((p) => p.id === project.id);
-    if ((delta < 0 && at === 0) || (delta > 0 && at === group.projects.length - 1)) return;
-    onReorder(project.id, followerOf(group.projects, project.id, delta > 0 ? at + 1 : at - 1));
+    const section = sections.find((item) => item.projects.some((p) => p.id === project.id));
+    if (!section) return;
+    const at = section.projects.findIndex((p) => p.id === project.id);
+    if ((delta < 0 && at === 0) || (delta > 0 && at === section.projects.length - 1)) return;
+    onReorder(project.id, followerOf(section.projects, project.id, delta > 0 ? at + 1 : at - 1));
     setAnnouncement(`«${project.title}» spostato ${delta > 0 ? 'giù' : 'su'} di una riga`);
     refocus(projectBarId(project.id));
   };
@@ -331,35 +386,34 @@ export function ProjectsSection({
       </p>
 
       <div>
-        {groups.map((group) => (
-          <Fragment key={group.option?.id ?? 'none'}>
-            {groupBy && (
+        {sections.map((section) => (
+          <Fragment key={section.key}>
+            {section.header && (
               <GroupHeader
-                field={groupBy}
-                option={group.option}
-                count={group.projects.length}
+                header={section.header}
+                count={section.projects.length}
                 width={totalWidth}
                 todayOffset={todayOffset}
                 minHeight={assignmentHeight + rowPadding * 2}
               />
             )}
             <div {...rowDrag.container}>
-              {group.projects.map((project, index) => (
+              {section.projects.map((project, index) => (
                 <ProjectRow
                   key={project.id}
                   project={project}
                   today={today}
-                  dragSource={rowDrag.source(project.id, listOf(group))}
+                  dragSource={rowDrag.source(project.id, section.key)}
                   dragTarget={rowDrag.target(
-                    listOf(group),
-                    group.projects.map((item) => item.id),
+                    section.key,
+                    section.projects.map((item) => item.id),
                     index,
                     'y',
                   )}
-                  dropBefore={rowDrag.slot(listOf(group)) === index}
+                  dropBefore={rowDrag.slot(section.key) === index}
                   dropAfter={
-                    index === group.projects.length - 1 &&
-                    rowDrag.slot(listOf(group)) === group.projects.length
+                    index === section.projects.length - 1 &&
+                    rowDrag.slot(section.key) === section.projects.length
                   }
                   rowDragging={rowDrag.dragged === project.id}
                   onMoveRow={(delta) => moveRowByKey(project, delta)}

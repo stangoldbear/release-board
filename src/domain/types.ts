@@ -74,7 +74,8 @@ export interface Memo {
 }
 
 /** How far a project of the roadmap has come. */
-export type ProjectStatus = 'idea' | 'planned' | 'in_progress' | 'completed' | 'on_hold';
+export type ProjectStatus =
+  'idea' | 'estimated' | 'planned' | 'in_progress' | 'completed' | 'on_hold';
 
 /** What a custom field of the projects holds. */
 export type FieldType = 'text' | 'textarea' | 'number' | 'price' | 'url' | 'date' | 'choice';
@@ -166,6 +167,10 @@ export interface Project {
   startDate: string;
   /** YYYY-MM-DD: the project must be online by this day; the roadmap warns where the work goes past it. */
   deadline?: string;
+  /** YYYY-MM-DD: planned or actual go-live date of the project. */
+  goLiveDate?: string;
+  /** Notes about the go-live date. */
+  goLiveNote?: string;
   /** An alert so many days before the deadline, or the end of the work: 0 is the day itself. */
   remindDaysBefore?: number;
   contingency?: ProjectContingency;

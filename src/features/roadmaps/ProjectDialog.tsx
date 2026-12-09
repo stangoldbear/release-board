@@ -10,6 +10,7 @@ import {
   PROJECT_ARRANGEMENTS,
   PROJECT_ARRANGEMENT_INFO,
   PROJECT_DESCRIPTION_MAX,
+  PROJECT_GO_LIVE_NOTE_MAX,
   PROJECT_OWNER_MAX,
   PROJECT_STATUSES,
   PROJECT_STATUS_LABELS,
@@ -163,6 +164,8 @@ export function ProjectDialog({
   const [title, setTitle] = useState(project?.title ?? '');
   const [startDate, setStartDate] = useState(project?.startDate ?? defaultStart);
   const [deadline, setDeadline] = useState(project?.deadline ?? '');
+  const [goLiveDate, setGoLiveDate] = useState(project?.goLiveDate ?? '');
+  const [goLiveNote, setGoLiveNote] = useState(project?.goLiveNote ?? '');
   const [remind, setRemind] = useState<number | null>(project?.remindDaysBefore ?? null);
   const remindId = useId();
   const [arrangement, setArrangement] = useState<ProjectArrangement>(
@@ -201,6 +204,8 @@ export function ProjectDialog({
   const titleId = useId();
   const startId = useId();
   const deadlineId = useId();
+  const goLiveDateId = useId();
+  const goLiveNoteId = useId();
   const arrangementId = useId();
   const statusId = useId();
   const ownerId = useId();
@@ -210,6 +215,7 @@ export function ProjectDialog({
 
   const startValid = isIsoDate(startDate);
   const deadlineValid = deadline === '' || isIsoDate(deadline);
+  const goLiveValid = goLiveDate === '' || isIsoDate(goLiveDate);
   const teamRows = useMemo(() => toTeamRows(rows, config), [rows, config]);
   const teamDays = teamRows.team.length > 0 || teamRows.contingency !== null;
 
@@ -274,6 +280,7 @@ export function ProjectDialog({
     title.trim() !== '' &&
     startValid &&
     deadlineValid &&
+    goLiveValid &&
     !gone &&
     (!noteDraft.text.trim() || pendingNote !== null);
 
@@ -292,6 +299,8 @@ export function ProjectDialog({
     }
     const content: ProjectContent = { title: title.trim(), startDate, colorId, status };
     if (deadline && isIsoDate(deadline)) content.deadline = deadline;
+    if (goLiveDate && isIsoDate(goLiveDate)) content.goLiveDate = goLiveDate;
+    if (goLiveNote.trim()) content.goLiveNote = goLiveNote.trim();
     if (remind !== null) content.remindDaysBefore = remind;
     if (preview.plan.contingency) content.contingency = preview.plan.contingency;
     if (arrangement !== 'standard') content.arrangement = arrangement;
@@ -389,7 +398,7 @@ export function ProjectDialog({
           </div>
         }
         onClose={onClose}
-        className="max-w-2xl"
+        className="max-w-5xl"
         footer={
           <>
             {project && (
@@ -506,267 +515,291 @@ export function ProjectDialog({
                 </span>
               </p>
             )}
-            <div>
-              <label htmlFor={titleId} className={LABEL_CLASS}>
-                Titolo *
-              </label>
-              <input
-                id={titleId}
-                data-autofocus
-                type="text"
-                required
-                maxLength={PROJECT_TITLE_MAX}
-                placeholder="es. App mobile 3.0"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                className={FIELD_CLASS}
-              />
-            </div>
 
-            {sizeField && (
-              <FieldEditor
-                field={sizeField}
-                drafts={drafts}
-                problems={problems}
-                onChange={changeDraft}
-              />
-            )}
-
-            {(labelsField || onCreateLabel) && (
-              <LabelsPicker
-                labels={labelsField?.options ?? []}
-                selected={labelIds}
-                onChange={(ids) => changeDraft(LABELS_FIELD_ID, { kind: 'choice', ids })}
-                onCreate={onCreateLabel}
-              />
-            )}
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {dateField(startId, 'Data inizio lavori del team', startDate, setStartDate, {
-                required: true,
-              })}
-              {dateField(deadlineId, 'Deadline', deadline, setDeadline, {
-                min: startDate || undefined,
-                hint: 'Oltre questo giorno il progetto non può andare online: la roadmap segna dove il lavoro la supera.',
-              })}
-            </div>
-
-            {advanced && (
-              <div>
-                <label htmlFor={remindId} className={LABEL_CLASS}>
-                  Avviso di scadenza
-                </label>
-                <select
-                  id={remindId}
-                  value={remind === null ? '' : String(remind)}
-                  onChange={(event) =>
-                    setRemind(event.target.value === '' ? null : Number(event.target.value))
-                  }
-                  className={FIELD_CLASS}
-                >
-                  {REMIND_DAYS_OPTIONS.map((option) => (
-                    <option key={option.days ?? 'none'} value={option.days ?? ''}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1 text-xs text-fg-muted">
-                  Una finestra all&apos;apertura della bacheca, una volta per browser: sulla
-                  deadline, o senza di essa sulla fine del lavoro del progetto.
-                </p>
-              </div>
-            )}
-
-            <div>
-              <span className={LABEL_CLASS}>Giorni uomo del team</span>
-              <TeamEffortTable
-                rows={rows}
-                onRowsChange={setRows}
-                config={config}
-                summary={summary}
-                onOpenAssignment={(assignmentId) => {
-                  const assignment = assignments.find((item) => item.id === assignmentId);
-                  if (assignment) onOpenAssignment(assignment);
-                }}
-              />
-              {!teamDays && (
-                <p className="mt-1.5 text-xs text-fg-muted">
-                  Il progetto dura quanto il lavoro del team: senza giorni la barra è lunga un
-                  giorno, quello d&apos;inizio.
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor={arrangementId} className={LABEL_CLASS}>
-                  Disposizione nel Gantt
-                </label>
-                <select
-                  id={arrangementId}
-                  value={arrangement}
-                  onChange={(event) => setArrangement(event.target.value as ProjectArrangement)}
-                  className={FIELD_CLASS}
-                >
-                  {PROJECT_ARRANGEMENTS.map((option) => (
-                    <option key={option} value={option}>
-                      {PROJECT_ARRANGEMENT_INFO[option].label}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1 text-xs text-fg-muted">
-                  {PROJECT_ARRANGEMENT_INFO[arrangement].description}
-                </p>
-              </div>
-              {advanced && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="space-y-4">
                 <div>
-                  <label htmlFor={statusId} className={LABEL_CLASS}>
-                    Stato
+                  <label htmlFor={titleId} className={LABEL_CLASS}>
+                    Titolo *
                   </label>
-                  <select
-                    id={statusId}
-                    value={status}
-                    onChange={(event) => setStatus(event.target.value as ProjectStatus)}
+                  <input
+                    id={titleId}
+                    data-autofocus
+                    type="text"
+                    required
+                    maxLength={PROJECT_TITLE_MAX}
+                    placeholder="es. App mobile 3.0"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
                     className={FIELD_CLASS}
-                  >
-                    {PROJECT_STATUSES.map((option) => (
-                      <option key={option} value={option}>
-                        {PROJECT_STATUS_LABELS[option]}
-                      </option>
-                    ))}
-                  </select>
-                  {statusChange && (
-                    <p className="mt-1 text-xs text-fg-muted">
-                      Suggerito dalle date: era «{PROJECT_STATUS_LABELS[statusChange.from]}».
+                  />
+                </div>
+
+                {sizeField && (
+                  <FieldEditor
+                    field={sizeField}
+                    drafts={drafts}
+                    problems={problems}
+                    onChange={changeDraft}
+                  />
+                )}
+
+                {(labelsField || onCreateLabel) && (
+                  <LabelsPicker
+                    labels={labelsField?.options ?? []}
+                    selected={labelIds}
+                    onChange={(ids) => changeDraft(LABELS_FIELD_ID, { kind: 'choice', ids })}
+                    onCreate={onCreateLabel}
+                  />
+                )}
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {dateField(startId, 'Data inizio lavori del team', startDate, setStartDate, {
+                    required: true,
+                  })}
+                  {dateField(deadlineId, 'Deadline', deadline, setDeadline, {
+                    min: startDate || undefined,
+                    hint: 'Oltre questo giorno il progetto non può andare online: la roadmap segna dove il lavoro la supera.',
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {dateField(goLiveDateId, 'Data go-live', goLiveDate, setGoLiveDate)}
+                  <div>
+                    <label htmlFor={goLiveNoteId} className={LABEL_CLASS}>
+                      Note go-live
+                    </label>
+                    <input
+                      id={goLiveNoteId}
+                      type="text"
+                      maxLength={PROJECT_GO_LIVE_NOTE_MAX}
+                      placeholder="es. Rilascio progressivo…"
+                      value={goLiveNote}
+                      onChange={(event) => setGoLiveNote(event.target.value)}
+                      className={FIELD_CLASS}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <span className={LABEL_CLASS}>Giorni uomo del team</span>
+                  <TeamEffortTable
+                    rows={rows}
+                    onRowsChange={setRows}
+                    config={config}
+                    summary={summary}
+                    onOpenAssignment={(assignmentId) => {
+                      const assignment = assignments.find((item) => item.id === assignmentId);
+                      if (assignment) onOpenAssignment(assignment);
+                    }}
+                  />
+                  {!teamDays && (
+                    <p className="mt-1.5 text-xs text-fg-muted">
+                      Il progetto dura quanto il lavoro del team: senza giorni la barra è lunga un
+                      giorno, quello d&apos;inizio.
                     </p>
                   )}
                 </div>
-              )}
-            </div>
 
-            {advanced && (
-              <div>
-                <label htmlFor={ownerId} className={`${LABEL_CLASS} flex items-center gap-1.5`}>
-                  <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
-                  Responsabile
-                </label>
-                <input
-                  id={ownerId}
-                  type="text"
-                  maxLength={PROJECT_OWNER_MAX}
-                  placeholder="es. Giulia"
-                  value={owner}
-                  onChange={(event) => setOwner(event.target.value)}
-                  className={FIELD_CLASS}
-                />
-              </div>
-            )}
-
-            {colorField ? (
-              <p className="text-xs text-fg-muted">
-                Il colore della barra viene dal campo «{colorField.label}», sotto il titolo: lo
-                cambia Impostazioni → Roadmap → «Colori dei progetti».
-              </p>
-            ) : (
-              <fieldset>
-                <legend className={LABEL_CLASS}>Colore</legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {TASK_COLORS.map((color) => (
-                    <button
-                      key={color.id}
-                      type="button"
-                      onClick={() => setColorId(color.id)}
-                      aria-pressed={colorId === color.id}
-                      style={taskColorStyle(color.id)}
-                      className={`flex items-center gap-2 rounded-lg border-2 p-2 text-left text-xs font-medium transition-shadow ${
-                        colorId === color.id
-                          ? 'ring-2 ring-fg ring-offset-1 ring-offset-surface'
-                          : ''
-                      }`}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor={arrangementId} className={LABEL_CLASS}>
+                      Disposizione nel Gantt
+                    </label>
+                    <select
+                      id={arrangementId}
+                      value={arrangement}
+                      onChange={(event) => setArrangement(event.target.value as ProjectArrangement)}
+                      className={FIELD_CLASS}
                     >
-                      <span className="h-3 w-3 shrink-0 rounded-full border-2 border-current" />
-                      <span className="truncate">{color.name}</span>
-                    </button>
-                  ))}
+                      {PROJECT_ARRANGEMENTS.map((option) => (
+                        <option key={option} value={option}>
+                          {PROJECT_ARRANGEMENT_INFO[option].label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-1 text-xs text-fg-muted">
+                      {PROJECT_ARRANGEMENT_INFO[arrangement].description}
+                    </p>
+                  </div>
+                  {advanced && (
+                    <div>
+                      <label htmlFor={statusId} className={LABEL_CLASS}>
+                        Stato
+                      </label>
+                      <select
+                        id={statusId}
+                        value={status}
+                        onChange={(event) => setStatus(event.target.value as ProjectStatus)}
+                        className={FIELD_CLASS}
+                      >
+                        {PROJECT_STATUSES.map((option) => (
+                          <option key={option} value={option}>
+                            {PROJECT_STATUS_LABELS[option]}
+                          </option>
+                        ))}
+                      </select>
+                      {statusChange && (
+                        <p className="mt-1 text-xs text-fg-muted">
+                          Suggerito dalle date: era «{PROJECT_STATUS_LABELS[statusChange.from]}».
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </fieldset>
-            )}
 
-            <div className="rounded-lg border border-line bg-surface-muted p-3">
-              <span className="mb-1.5 block text-xs font-semibold tracking-wide text-fg-muted uppercase">
-                Anteprima
-              </span>
-              <div
-                style={taskColorStyle(shownColorId)}
-                className="flex items-center gap-1.5 rounded-xs border-2 px-2 py-1.5 text-xs font-semibold shadow-xs"
-              >
-                <ProjectStatusMark status={status} iconOnly />
-                <span className="truncate">{title.trim() || 'Titolo del progetto'}</span>
-                {span && span.totalManDays > 0 && (
-                  <span className="ml-auto shrink-0 font-normal tabular-nums">
-                    {formatLocaleNumber(
-                      span.totalManDays,
-                      Number.isInteger(span.totalManDays) ? 0 : 1,
-                    )}{' '}
-                    gg
+                {colorField ? (
+                  <p className="text-xs text-fg-muted">
+                    Il colore della barra viene dal campo «{colorField.label}», sotto il titolo: lo
+                    cambia Impostazioni → Roadmap → «Colori dei progetti».
+                  </p>
+                ) : (
+                  <fieldset>
+                    <legend className={LABEL_CLASS}>Colore</legend>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {TASK_COLORS.map((color) => (
+                        <button
+                          key={color.id}
+                          type="button"
+                          onClick={() => setColorId(color.id)}
+                          aria-pressed={colorId === color.id}
+                          style={taskColorStyle(color.id)}
+                          className={`flex items-center gap-2 rounded-lg border-2 p-2 text-left text-xs font-medium transition-shadow ${
+                            colorId === color.id
+                              ? 'ring-2 ring-fg ring-offset-1 ring-offset-surface'
+                              : ''
+                          }`}
+                        >
+                          <span className="h-3 w-3 shrink-0 rounded-full border-2 border-current" />
+                          <span className="truncate">{color.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+
+                <div className="rounded-lg border border-line bg-surface-muted p-3">
+                  <span className="mb-1.5 block text-xs font-semibold tracking-wide text-fg-muted uppercase">
+                    Anteprima
                   </span>
+                  <div
+                    style={taskColorStyle(shownColorId)}
+                    className="flex items-center gap-1.5 rounded-xs border-2 px-2 py-1.5 text-xs font-semibold shadow-xs"
+                  >
+                    <ProjectStatusMark status={status} iconOnly />
+                    <span className="truncate">{title.trim() || 'Titolo del progetto'}</span>
+                    {span && span.totalManDays > 0 && (
+                      <span className="ml-auto shrink-0 font-normal tabular-nums">
+                        {formatLocaleNumber(
+                          span.totalManDays,
+                          Number.isInteger(span.totalManDays) ? 0 : 1,
+                        )}{' '}
+                        gg
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4 border-t border-line pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+                <div>
+                  <label htmlFor={descriptionId} className={LABEL_CLASS}>
+                    Descrizione
+                  </label>
+                  <MarkdownTextarea
+                    id={descriptionId}
+                    label="Descrizione"
+                    rows={6}
+                    maxLength={PROJECT_DESCRIPTION_MAX}
+                    placeholder="Obiettivi, tappe, link…"
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                  />
+                </div>
+
+                {advanced && (
+                  <div>
+                    <label htmlFor={ownerId} className={`${LABEL_CLASS} flex items-center gap-1.5`}>
+                      <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
+                      Responsabile
+                    </label>
+                    <input
+                      id={ownerId}
+                      type="text"
+                      maxLength={PROJECT_OWNER_MAX}
+                      placeholder="es. Giulia"
+                      value={owner}
+                      onChange={(event) => setOwner(event.target.value)}
+                      className={FIELD_CLASS}
+                    />
+                  </div>
+                )}
+
+                {advanced && (
+                  <div>
+                    <label htmlFor={remindId} className={LABEL_CLASS}>
+                      Avviso di scadenza
+                    </label>
+                    <select
+                      id={remindId}
+                      value={remind === null ? '' : String(remind)}
+                      onChange={(event) =>
+                        setRemind(event.target.value === '' ? null : Number(event.target.value))
+                      }
+                      className={FIELD_CLASS}
+                    >
+                      {REMIND_DAYS_OPTIONS.map((option) => (
+                        <option key={option.days ?? 'none'} value={option.days ?? ''}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-1 text-xs text-fg-muted">
+                      Una finestra all&apos;apertura della bacheca, una volta per browser: sulla
+                      deadline, o senza di essa sulla fine del lavoro del progetto.
+                    </p>
+                  </div>
+                )}
+
+                {advanced && project && others.length > 0 && (
+                  <div>
+                    <label htmlFor={positionId} className={LABEL_CLASS}>
+                      Posizione nella roadmap
+                    </label>
+                    <select
+                      id={positionId}
+                      value={after}
+                      onChange={(event) => setAfter(event.target.value)}
+                      className={FIELD_CLASS}
+                    >
+                      <option value="start">All&apos;inizio</option>
+                      {others.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          Dopo «{item.title}»
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-1 text-xs text-fg-muted">
+                      L&apos;ordine «Personalizzato» delle righe, uguale per tutti; dalla roadmap si
+                      trascina la riga, o Alt + frecce su e giù sulla barra.
+                    </p>
+                  </div>
+                )}
+
+                <ProjectFieldsEditor
+                  fields={advanced ? fields : quickFields}
+                  drafts={drafts}
+                  problems={problems}
+                  onChange={changeDraft}
+                />
+                {!advanced && fields.length > quickFields.length && (
+                  <p className="text-xs text-fg-muted">
+                    Stato, responsabile, avviso di scadenza e gli altri campi sono nella vista
+                    avanzata.
+                  </p>
                 )}
               </div>
             </div>
-
-            {advanced && project && others.length > 0 && (
-              <div>
-                <label htmlFor={positionId} className={LABEL_CLASS}>
-                  Posizione nella roadmap
-                </label>
-                <select
-                  id={positionId}
-                  value={after}
-                  onChange={(event) => setAfter(event.target.value)}
-                  className={FIELD_CLASS}
-                >
-                  <option value="start">All&apos;inizio</option>
-                  {others.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      Dopo «{item.title}»
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1 text-xs text-fg-muted">
-                  L&apos;ordine «Personalizzato» delle righe, uguale per tutti; dalla roadmap si
-                  trascina la riga, o Alt + frecce su e giù sulla barra.
-                </p>
-              </div>
-            )}
-
-            {advanced && (
-              <div>
-                <label htmlFor={descriptionId} className={LABEL_CLASS}>
-                  Descrizione
-                </label>
-                <MarkdownTextarea
-                  id={descriptionId}
-                  label="Descrizione"
-                  rows={4}
-                  maxLength={PROJECT_DESCRIPTION_MAX}
-                  placeholder="Obiettivi, tappe, link…"
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                />
-              </div>
-            )}
-
-            <ProjectFieldsEditor
-              fields={advanced ? fields : quickFields}
-              drafts={drafts}
-              problems={problems}
-              onChange={changeDraft}
-            />
-            {!advanced && fields.length > quickFields.length && (
-              <p className="text-xs text-fg-muted">
-                Stato, responsabile, descrizione e gli altri campi sono nella vista avanzata.
-              </p>
-            )}
           </form>
         </div>
 
